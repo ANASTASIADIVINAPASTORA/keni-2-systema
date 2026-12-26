@@ -28,10 +28,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 </head>
 <body>
 <main>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.out{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px}
+#dosf{border-color:var(--accent)} #dosf ol{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:12px}
+#dosf .qr{background:#fff;display:inline-block;border-radius:8px;line-height:0;margin-top:8px} #dosf .qr svg{max-width:100%;height:auto}
+#dosf .key{font:600 15px var(--num);word-break:break-all;background:var(--bg);border-radius:8px;padding:8px;margin:8px 0}
+#dosf input{padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 18px var(--num);width:120px}
+.go{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:10px 14px;font-weight:600}
+.err{color:var(--bad)} .okc{color:var(--good);font-weight:600}
+</style>
 <header>
-<h1>Keni-2-Systema</h1>
+<div class="top"><h1>Keni-2-Systema</h1><button class="out" id="salir">Salir</button></div>
 <p class="note" style="margin-top:4px">Calculadora de sistemas de dobles. Todas las parejas posibles entre tus selecciones. Cada pareja es una apuesta doble independiente.</p>
 </header>
+
+<section id="dosf" hidden></section>
 
 <style>
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -113,11 +125,11 @@ td:first-child{font-family:var(--body)}
 <table><thead><tr><th>Doble</th><th>Cuota</th><th>Cobro</th><th>Estado</th></tr></thead><tbody id="cb"></tbody></table>
 <p class="note">Cuota de cada doble: producto de las dos cuotas, redondeado a dos decimales. Cada casa redondea a su manera, así que el cobro real puede variar unos céntimos.</p>
 </section>
-<p class="note" style="text-align:center">Keni-2-Systema v1.0</p>
+<p class="note" style="text-align:center">Keni-2-Systema v1.1</p>
 </main>
 
 <script>
-const VERSION='v1.0', KEY='dobles-v1', L='ABCDEF', $=i=>document.getElementById(i);
+const VERSION='v1.1', KEY='dobles-v1', L='ABCDEF', $=i=>document.getElementById(i);
 const SAMPLE={n:6,inv:25,odds:['1,95','2,00','2,00','2,00','2,05','2,05'],st:['l','w','w','p','p','p'],sample:true};
 let S=JSON.parse(JSON.stringify(SAMPLE));
 const eur=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -164,6 +176,30 @@ function start(d){
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 start(saved);
 console.log('Keni-2-Systema '+VERSION);
+</script>
+<script>
+// ---- Acceso: salir y asistente del segundo factor (Microsoft Authenticator) ----
+(function(){
+  const caja=$('dosf');let secreto='',qr='';
+  const api=(u,b)=>fetch(u,{method:b?'POST':'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}).then(r=>{if(r.status===401){location.href='/acceso';throw new Error('sesión caducada')}return r.json()});
+  $('salir').addEventListener('click',()=>api('/api/salir',{}).finally(()=>location.href='/acceso'));
+  function pinta(paso,error){
+    if(paso===0){caja.innerHTML='<h2>Segundo factor sin activar</h2><p class="note" style="margin:0 0 12px">Ahora la app se abre solo con la contraseña. Actívalo para que pida también un código de Microsoft Authenticator.</p><button class="go" id="dosf-abrir">Activar</button>'+(error?'<p class="note err">'+error+'</p>':'');return}
+    const grupos=secreto.match(/.{4}/g).join(' ');
+    caja.innerHTML='<h2>Activar Microsoft Authenticator</h2><ol>'+
+      '<li>En el iPhone, abre Microsoft Authenticator, pulsa <b>+</b>, elige «Otra cuenta» y escanea este código:<br><span class="qr">'+qr+'</span><details><summary>No puedo escanearlo</summary>Elige escribir el código a mano. Nombre: <b>Keni-2-Systema</b>. Clave secreta:<div class="key">'+grupos+'</div></details></li>'+
+      '<li>Escribe el código de 6 cifras que muestra la app:<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input id="dosf-codigo" inputmode="numeric" maxlength="7" aria-label="Código de 6 cifras"><button class="go" id="dosf-probar">Comprobar código</button></div>'+(error?'<p class="note err">'+error+'</p>':'')+'</li>'+
+      (paso===2?'<li><span class="okc">Código correcto.</span> Ahora guarda esta clave en Render: servicio de la app, Environment, variable nueva <b>KENI2_TOTP</b>, con este valor:<div class="key">'+grupos+'</div><button class="go" id="dosf-copiar">Copiar clave</button><p class="note">Al guardar, Render se reinicia y la app pedirá contraseña y código.</p></li>':'')+
+      '</ol><p class="note">La clave solo existe en esta pantalla hasta que la guardes en Render. No recargues la página ni envíes captura del código QR.</p>';
+  }
+  caja.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.id==='dosf-abrir'){b.disabled=true;api('/api/2fa/nuevo',{}).then(d=>{if(!d.ok)return pinta(0,d.error);secreto=d.secreto;qr=d.qr;pinta(1)}).catch(x=>pinta(0,'No se ha podido conectar: '+x.message))}
+    else if(b.id==='dosf-probar'){b.disabled=true;api('/api/2fa/comprobar',{secreto,codigo:$('dosf-codigo').value}).then(d=>pinta(d.ok?2:1,d.ok?null:d.error)).catch(x=>pinta(1,'No se ha podido comprobar: '+x.message))}
+    else if(b.id==='dosf-copiar'){navigator.clipboard.writeText(secreto).then(()=>b.textContent='Clave copiada').catch(()=>b.textContent='Cópiala a mano')}
+  });
+  api('/api/2fa/estado').then(d=>{if(d.ok&&!d.activo){caja.hidden=false;pinta(0)}}).catch(()=>{});
+})();
 </script>
 </body>
 </html>
