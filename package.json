@@ -1,0 +1,15 @@
+{
+  "name": "keni-2-systema",
+  "version": "1.0.0",
+  "description": "Keni-2-Systema: calculadora de sistemas de dobles (2 de 3 a 2 de 6)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

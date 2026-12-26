@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keni-2-Systema</title>
+<meta name="theme-color" content="#0b6e8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Keni-2-Systema">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Plan: una columna estrecha tipo boleto; resumen arriba, selecciones, escenarios y detalle debajo */
+:root{--bg:#eef1f4;--surface:#fff;--ink:#16202b;--muted:#5b6876;--line:#d5dbe2;--accent:#0b6e8f;--on-accent:#fff;--good:#1f7a3d;--good-bg:#dff2e5;--bad:#b3261e;--bad-bg:#fbe3e1;--body:"IBM Plex Sans",system-ui,sans-serif;--num:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161c;--surface:#19222b;--ink:#e7edf3;--muted:#9aa7b4;--line:#2c3945;--accent:#5cc0e0;--on-accent:#06222c;--good:#6fcf8e;--good-bg:#17382a;--bad:#f08a80;--bad-bg:#44201d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161c;--surface:#19222b;--ink:#e7edf3;--muted:#9aa7b4;--line:#2c3945;--accent:#5cc0e0;--on-accent:#06222c;--good:#6fcf8e;--good-bg:#17382a;--bad:#f08a80;--bad-bg:#44201d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body)}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;font-weight:600;margin:0;text-wrap:balance}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Keni-2-Systema</h1>
+<p class="note" style="margin-top:4px">Calculadora de sistemas de dobles. Todas las parejas posibles entre tus selecciones. Cada pareja es una apuesta doble independiente.</p>
+</header>
+
+<style>
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;border-left:1px solid var(--line);padding:10px 4px;font-weight:500}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.inv{display:flex;align-items:center;gap:12px;margin-top:4px}
+.inv output{flex:1;text-align:center;font:600 30px var(--num)}
+.step{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:24px;line-height:1}
+#inv{width:100%;margin:12px 0 0;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+</style>
+<section>
+<h2>Sistema</h2>
+<div class="seg" id="sys" role="group" aria-label="Sistema">
+<button data-n="3">2 de 3</button><button data-n="4">2 de 4</button><button data-n="5">2 de 5</button><button data-n="6">2 de 6</button>
+</div>
+<h2 style="margin-top:18px">Inversión total</h2>
+<div class="inv">
+<button class="step" id="less" aria-label="Bajar 5 euros">−</button>
+<output id="invOut" for="inv"></output>
+<button class="step" id="more" aria-label="Subir 5 euros">+</button>
+</div>
+<input type="range" id="inv" min="10" max="100" step="5" aria-label="Inversión total en euros">
+<div class="ends"><span>10 €</span><span>pasos de 5 €</span><span>100 €</span></div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.tiles div span{display:block;font-size:13px;color:var(--muted)}
+.tiles div b{font:600 20px var(--num)}
+</style>
+<section>
+<h2>Resumen</h2>
+<div class="tiles">
+<div><span>Dobles</span><b id="tN"></b></div>
+<div><span>Apuesta por doble</span><b id="tStake"></b></div>
+<div><span>Ya asegurado</span><b id="tSafe"></b></div>
+<div><span>Cobro máximo posible</span><b id="tMax"></b></div>
+</div>
+</section>
+
+<style>
+.sel{display:grid;grid-template-columns:28px 78px 1fr;gap:8px;align-items:center;padding:6px 0}
+.sel .lt{font:600 16px var(--num);text-align:center}
+.sel input{width:100%;padding:9px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 16px var(--num);text-align:right}
+.sel .seg button{padding:9px 2px;font-size:14px}
+.sel .seg button[data-s="w"][aria-pressed="true"]{background:var(--good-bg);color:var(--good)}
+.sel .seg button[data-s="l"][aria-pressed="true"]{background:var(--bad-bg);color:var(--bad)}
+.sel .seg button[data-s="p"][aria-pressed="true"]{background:var(--line);color:var(--ink)}
+.head{display:flex;justify-content:space-between;align-items:baseline}
+.link{background:none;border:0;padding:0;color:var(--accent);font-size:14px;text-decoration:underline}
+</style>
+<section>
+<div class="head"><h2>Selecciones y cuotas</h2><button class="link" id="reset">Poner todo a 2,00</button></div>
+<div id="sels"></div>
+<p class="note" id="sample">Cuotas de ejemplo. Cámbialas por las de tu boleto.</p>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:right;padding:0 0 6px}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 0;border-top:1px solid var(--line);text-align:right;font:500 15px var(--num)}
+td:first-child{font-family:var(--body)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;white-space:nowrap}
+.pill.g{background:var(--good-bg);color:var(--good)}
+.pill.b{background:var(--bad-bg);color:var(--bad)}
+.pill.n{background:var(--line);color:var(--ink)}
+</style>
+<section>
+<h2 id="scTitle">Qué cobras</h2>
+<table><thead><tr><th id="scCol">Aciertos</th><th>Cobro</th><th>Ganas o pierdes</th></tr></thead><tbody id="sc"></tbody></table>
+<p class="note">Si aparece un rango, el cobro depende de qué selecciones acierten.</p>
+</section>
+
+<section>
+<h2>Las dobles una a una</h2>
+<table><thead><tr><th>Doble</th><th>Cuota</th><th>Cobro</th><th>Estado</th></tr></thead><tbody id="cb"></tbody></table>
+<p class="note">Cuota de cada doble: producto de las dos cuotas, redondeado a dos decimales. Cada casa redondea a su manera, así que el cobro real puede variar unos céntimos.</p>
+</section>
+<p class="note" style="text-align:center">Keni-2-Systema v1.0</p>
+</main>
+
+<script>
+const VERSION='v1.0', KEY='dobles-v1', L='ABCDEF', $=i=>document.getElementById(i);
+const SAMPLE={n:6,inv:25,odds:['1,95','2,00','2,00','2,00','2,05','2,05'],st:['l','w','w','p','p','p'],sample:true};
+let S=JSON.parse(JSON.stringify(SAMPLE));
+const eur=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const dec=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const odd=i=>{const v=parseFloat(String(S.odds[i]).replace(',','.'));return v>=1?v:0};
+function pairs(){const p=[];for(let i=0;i<S.n;i++)for(let j=i+1;j<S.n;j++)p.push({i,j,q:Math.round(odd(i)*odd(j)*100)/100});return p}
+function payout(P,stake,win){let t=0;for(const c of P)if(win[c.i]&&win[c.j])t+=c.q;return Math.round(t*stake*100)/100}
+function drawSels(){
+  $('sels').innerHTML=[...Array(S.n)].map((_,i)=>`<div class="sel"><span class="lt">${L[i]}</span>
+  <input id="odd${i}" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="Cuota de ${L[i]}" value="${S.odds[i]}">
+  <div class="seg" role="group" aria-label="Estado de ${L[i]}">${[['p','Pend.'],['w','Gana'],['l','Falla']].map(([s,t])=>`<button data-i="${i}" data-s="${s}" aria-pressed="${S.st[i]===s}">${t}</button>`).join('')}</div></div>`).join('');
+}
+function draw(){
+  document.querySelectorAll('#sys button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===S.n));
+  document.querySelectorAll('#sels .seg button').forEach(b=>b.setAttribute('aria-pressed',S.st[b.dataset.i]===b.dataset.s));
+  $('inv').value=S.inv;$('invOut').textContent=S.inv+' €';$('sample').hidden=!S.sample;
+  const P=pairs(),stake=S.inv/P.length;
+  const pend=[];for(let i=0;i<S.n;i++)if(S.st[i]==='p')pend.push(i);
+  const base=[...Array(S.n)].map((_,i)=>S.st[i]==='w');
+  const by=[...Array(pend.length+1)].map(()=>[Infinity,-Infinity]);
+  for(let m=0;m<1<<pend.length;m++){const w=base.slice();let k=0;pend.forEach((i,b)=>{if(m>>b&1){w[i]=true;k++}});const v=payout(P,stake,w);by[k][0]=Math.min(by[k][0],v);by[k][1]=Math.max(by[k][1],v)}
+  $('tN').textContent=P.length;$('tStake').textContent=eur(stake);$('tSafe').textContent=eur(by[0][0]);$('tMax').textContent=eur(by[pend.length][1]);
+  $('scTitle').textContent=pend.length?(pend.length<S.n?'Qué cobras según las que faltan':'Qué cobras según los aciertos'):'Resultado final';
+  $('scCol').textContent=pend.length<S.n&&pend.length?'Aciertan de las '+pend.length+' pendientes':'Aciertos';
+  const net=(a,b)=>{const f=v=>(v>0?'+':v<0?'−':'')+eur(Math.abs(v));a=Math.round((a-S.inv)*100)/100;b=Math.round((b-S.inv)*100)/100;
+    const c=b<0?'b':a>=0?'g':'n';return `<span class="pill ${c}">${a===b?f(a):f(a)+' a '+f(b)}</span>`};
+  $('sc').innerHTML=by.map((r,k)=>`<tr><td>${pend.length?k:'Boleto cerrado'}</td><td>${r[0]===r[1]?eur(r[0]):dec(r[0])+' – '+eur(r[1])}</td><td>${net(r[0],r[1])}</td></tr>`).reverse().join('');
+  $('cb').innerHTML=P.map(c=>{const a=S.st[c.i],b=S.st[c.j],s=a==='l'||b==='l'?['b','Fallada']:a==='w'&&b==='w'?['g','Ganada']:['n','Pendiente'];
+    return `<tr><td>${L[c.i]} + ${L[c.j]}</td><td>${dec(c.q)}</td><td>${s[0]==='b'?'—':eur(Math.round(c.q*stake*100)/100)}</td><td><span class="pill ${s[0]}">${s[1]}</span></td></tr>`}).join('');
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function setInv(v){S.inv=Math.max(10,Math.min(100,Math.round(v/5)*5));draw()}
+function start(d){
+  if(d&&d.n&&Array.isArray(d.odds)&&Array.isArray(d.st))S=d;
+  drawSels();draw();
+  $('sys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.n=+b.dataset.n;drawSels();draw()});
+  $('inv').addEventListener('input',e=>setInv(+e.target.value));
+  $('less').addEventListener('click',()=>setInv(S.inv-5));
+  $('more').addEventListener('click',()=>setInv(S.inv+5));
+  $('sels').addEventListener('input',e=>{if(e.target.dataset.i!=null){S.odds[e.target.dataset.i]=e.target.value;S.sample=false;draw()}});
+  $('sels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.st[b.dataset.i]=b.dataset.s;draw()});
+  $('reset').addEventListener('click',()=>{S.odds=Array(6).fill('2,00');S.st=Array(6).fill('p');S.sample=false;drawSels();draw()});
+}
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+start(saved);
+console.log('Keni-2-Systema '+VERSION);
+</script>
+</body>
+</html>
